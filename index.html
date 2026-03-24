@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小米音响会员</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body { margin: 0; background: #f3f4f6; }
+    .gradient-orange { background: linear-gradient(to bottom, #FF6900, #FF8C00); }
+    .gradient-btn { background: linear-gradient(to right, #FF6900, #FF8C00); }
+    .line-through-custom { text-decoration: line-through; }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ── Icons (inline SVG) ──────────────────────────────────────────────────
+    const Icon = ({ d, size = 16, color = "currentColor", strokeWidth = 2 }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+        stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+        <path d={d} />
+      </svg>
+    );
+
+    const icons = {
+      signal:   "M2 20h.01M7 20v-4M12 20v-8M17 20V4M22 20v-2",
+      wifi:     "M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01",
+      battery:  "M17 7H7a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM22 11v2",
+      speaker:  "M11 5L6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07",
+      timer:    "M10 2h4M12 14l4-4M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16z",
+      zap:      "M13 2L3 14h9l-1 8 10-12h-9l1-8z",
+      gift:     "M20 12v10H4V12M22 7H2v5h20V7zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z",
+      music:    "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+      cpu:      "M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18",
+      house:    "M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 22V12h6v10",
+      library:  "M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 19.5A2.5 2.5 0 0 0 6.5 22H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z",
+      headphones:"M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z",
+      star:     "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+      x:        "M18 6L6 18M6 6l12 12",
+    };
+
+    // ── Data ────────────────────────────────────────────────────────────────
+    const PLANS = [
+      { id: "monthly", name: "月度会员", desc: "按月订阅，随时取消",       price: "¥1",   origin: "原价 ¥18/月"  },
+      { id: "yearly",  name: "年度会员", desc: "相当于每月 ¥10.7，省 ¥70", price: "¥128", origin: "原价 ¥198/年", recommended: true },
+      { id: "family",  name: "家庭会员", desc: "最多 6 人共享，设备无限制", price: "¥188", origin: "原价 ¥298/年" },
+    ];
+
+    const BENEFITS = [
+      { icon: "music",      label: "Hi-Res 音质",  sub: "无损高清音频"   },
+      { icon: "cpu",        label: "AI 智能增强",  sub: "多轮对话理解"   },
+      { icon: "house",      label: "智能家居联动", sub: "米家深度互联"   },
+      { icon: "library",    label: "海量内容",     sub: "三平台曲库打通" },
+      { icon: "headphones", label: "专属场景",     sub: "起床/专注/睡眠" },
+      { icon: "star",       label: "优先客服",     sub: "7×24 专属通道"  },
+    ];
+
+    // ── Countdown ───────────────────────────────────────────────────────────
+    function useCountdown(init) {
+      const [sec, setSec] = useState(init);
+      useEffect(() => {
+        const id = setInterval(() => setSec(s => s > 0 ? s - 1 : 0), 1000);
+        return () => clearInterval(id);
+      }, []);
+      const d = Math.floor(sec / 86400);
+      const h = String(Math.floor((sec % 86400) / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${d} 天 ${h}:${m}:${s}`;
+    }
+
+    // ── StatusBar ───────────────────────────────────────────────────────────
+    function StatusBar() {
+      return (
+        <div style={{background:"#FF6900"}} className="flex items-center justify-between px-5 shrink-0" style={{height:44,background:"#FF6900"}}>
+          <span className="text-white font-semibold" style={{fontSize:15}}>9:41</span>
+          <div className="flex items-center gap-1">
+            <Icon d={icons.signal}  size={16} color="#fff" />
+            <Icon d={icons.wifi}    size={16} color="#fff" />
+            <Icon d={icons.battery} size={16} color="#fff" />
+          </div>
+        </div>
+      );
+    }
+
+    // ── Hero ────────────────────────────────────────────────────────────────
+    function Hero() {
+      const countdown = useCountdown(3*86400 + 12*3600 + 8*60 + 44);
+      return (
+        <div className="gradient-orange flex flex-col items-center justify-center gap-2 shrink-0"
+          style={{padding:"28px 24px 24px"}}>
+          <div className="flex items-center justify-center rounded-full"
+            style={{width:56,height:56,background:"rgba(255,255,255,0.2)"}}>
+            <Icon d={icons.speaker} size={28} color="#fff" />
+          </div>
+          <h1 className="text-white font-bold text-center m-0" style={{fontSize:26}}>小米音响会员</h1>
+          <p className="text-center m-0" style={{fontSize:14,color:"rgba(255,255,255,0.9)"}}>
+            首月 ¥1 · 解锁全部高级特权
+          </p>
+          <div className="flex items-center gap-1 rounded-full" style={{background:"rgba(255,255,255,0.25)",padding:"6px 16px"}}>
+            <Icon d={icons.timer} size={14} color="#fff" />
+            <span style={{fontSize:12,color:"#fff",fontWeight:500}}>限时优惠 · 剩余 {countdown}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // ── BenefitCard ─────────────────────────────────────────────────────────
+    function BenefitCard({ b }) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center gap-1 rounded-xl"
+          style={{height:88,background:"#FFF5EE",border:"1px solid #FFE0C0"}}>
+          <Icon d={icons[b.icon]} size={22} color="#FF6900" />
+          <span style={{fontSize:12,fontWeight:600,color:"#1A1A1A"}}>{b.label}</span>
+          <span style={{fontSize:11,color:"#757575"}}>{b.sub}</span>
+        </div>
+      );
+    }
+
+    // ── PlanCard ────────────────────────────────────────────────────────────
+    function PlanCard({ plan, selected, onSelect }) {
+      if (plan.recommended) {
+        return (
+          <div onClick={onSelect} className="rounded-2xl overflow-hidden cursor-pointer"
+            style={{
+              background:"#FF6900",
+              boxShadow: selected
+                ? "0 0 0 3px #fff, 0 0 0 5px #FF6900, 0 4px 20px rgba(255,105,0,0.4)"
+                : "0 4px 16px rgba(255,105,0,0.25)",
+              transform: selected ? "scale(1.01)" : "scale(1)",
+              transition: "all 0.2s",
+            }}>
+            <div className="flex items-center justify-center" style={{background:"#FF8C00",padding:"5px 0"}}>
+              <span style={{fontSize:12,fontWeight:600,color:"#fff"}}>🔥&nbsp;&nbsp;推荐套餐 · 最高性价比</span>
+            </div>
+            <div className="flex items-center justify-between" style={{padding:"0 18px",height:90}}>
+              <div className="flex flex-col gap-1">
+                <span style={{fontSize:15,fontWeight:700,color:"#fff"}}>{plan.name}</span>
+                <span style={{fontSize:12,color:"rgba(255,255,255,0.85)"}}>{plan.desc}</span>
+              </div>
+              <div className="flex flex-col items-end gap-0.5">
+                <span style={{fontSize:22,fontWeight:700,color:"#fff"}}>{plan.price}</span>
+                <span className="line-through-custom" style={{fontSize:11,color:"rgba(255,255,255,0.65)"}}>{plan.origin}</span>
+              </div>
+            </div>
+          </div>
+        );
+      }
+      return (
+        <div onClick={onSelect} className="flex items-center justify-between rounded-2xl cursor-pointer"
+          style={{
+            height:90, padding:"0 18px", background:"#fff",
+            border: selected ? "2px solid #FF6900" : "1.5px solid #E0E0E0",
+            boxShadow: selected ? "0 2px 12px rgba(255,105,0,0.15)" : "none",
+            transform: selected ? "scale(1.01)" : "scale(1)",
+            transition: "all 0.2s",
+          }}>
+          <div className="flex flex-col gap-1">
+            <span style={{fontSize:15,fontWeight:600,color:"#1A1A1A"}}>{plan.name}</span>
+            <span style={{fontSize:12,color:"#757575"}}>{plan.desc}</span>
+          </div>
+          <div className="flex flex-col items-end gap-0.5">
+            <span style={{fontSize:22,fontWeight:700,color:"#FF6900"}}>{plan.price}</span>
+            <span className="line-through-custom" style={{fontSize:11,color:"#BDBDBD"}}>{plan.origin}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // ── OrderDialog ─────────────────────────────────────────────────────────
+    function OrderDialog({ plan, onClose }) {
+      return (
+        <div className="fixed inset-0 flex items-end justify-center" style={{zIndex:50,background:"rgba(0,0,0,0.5)"}}
+          onClick={onClose}>
+          <div className="w-full flex flex-col gap-4 rounded-t-3xl bg-white"
+            style={{maxWidth:390,padding:"20px 24px 40px"}}
+            onClick={e => e.stopPropagation()}>
+            <div className="mx-auto rounded-full" style={{width:40,height:4,background:"#E5E7EB"}} />
+            <div className="text-center">
+              <p style={{fontSize:18,fontWeight:700,color:"#1A1A1A",margin:0}}>确认订购</p>
+              <p style={{fontSize:14,color:"#757575",margin:"4px 0 0"}}>已选：{plan.name}</p>
+            </div>
+            <div className="flex items-center justify-between rounded-2xl" style={{background:"#FFF5EE",padding:"16px"}}>
+              <span style={{fontSize:15,fontWeight:600,color:"#1A1A1A"}}>{plan.name}</span>
+              <span style={{fontSize:24,fontWeight:700,color:"#FF6900"}}>{plan.price}</span>
+            </div>
+            <p className="text-center" style={{fontSize:11,color:"#BDBDBD",lineHeight:1.6,margin:0}}>
+              点击确认即同意《小米会员服务协议》及《自动续费协议》
+            </p>
+            <button onClick={onClose} className="gradient-btn w-full rounded-full text-white font-bold"
+              style={{height:52,fontSize:16,border:"none",cursor:"pointer",
+                boxShadow:"0 4px 16px rgba(255,105,0,0.3)"}}>
+              确认支付 {plan.price}
+            </button>
+            <button onClick={onClose} className="w-full bg-transparent border-none cursor-pointer"
+              style={{height:40,fontSize:14,color:"#757575"}}>
+              取消
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ── App ─────────────────────────────────────────────────────────────────
+    function App() {
+      const [selected, setSelected] = useState("yearly");
+      const [dialog, setDialog] = useState(false);
+      const plan = PLANS.find(p => p.id === selected);
+
+      return (
+        <div className="min-h-screen flex items-start justify-center" style={{background:"#F3F4F6"}}>
+          <div className="w-full flex flex-col relative overflow-hidden bg-white"
+            style={{maxWidth:390,minHeight:"100vh"}}>
+
+            <StatusBar />
+            <Hero />
+
+            {/* Scrollable body */}
+            <div className="flex-1 overflow-y-auto" style={{WebkitOverflowScrolling:"touch"}}>
+              <div className="flex flex-col" style={{gap:20,padding:"20px 16px 32px"}}>
+
+                {/* Benefits */}
+                <div className="flex flex-col" style={{gap:12}}>
+                  <h2 style={{fontSize:17,fontWeight:700,color:"#1A1A1A",margin:0}}>会员专属权益</h2>
+                  <div className="flex flex-col" style={{gap:10}}>
+                    <div className="flex" style={{gap:10}}>
+                      {BENEFITS.slice(0,3).map(b => <BenefitCard key={b.label} b={b} />)}
+                    </div>
+                    <div className="flex" style={{gap:10}}>
+                      {BENEFITS.slice(3).map(b => <BenefitCard key={b.label} b={b} />)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Plans */}
+                <div className="flex flex-col" style={{gap:12}}>
+                  <h2 style={{fontSize:17,fontWeight:700,color:"#1A1A1A",margin:0}}>选择套餐</h2>
+                  {PLANS.map(p => (
+                    <PlanCard key={p.id} plan={p} selected={selected === p.id} onSelect={() => setSelected(p.id)} />
+                  ))}
+                </div>
+
+                {/* CTA */}
+                <button onClick={() => setDialog(true)}
+                  className="gradient-btn w-full flex items-center justify-center gap-2 rounded-full text-white font-bold"
+                  style={{height:54,fontSize:17,border:"none",cursor:"pointer",
+                    boxShadow:"0 6px 20px rgba(255,105,0,0.31)"}}>
+                  <Icon d={icons.zap} size={20} color="#fff" />
+                  立即订购 · {plan.price}
+                </button>
+
+                {/* Invite */}
+                <div className="flex items-center justify-center gap-1.5 rounded-xl"
+                  style={{background:"#FFF5EE",padding:"10px 16px"}}>
+                  <Icon d={icons.gift} size={16} color="#FF6900" />
+                  <span style={{fontSize:13,fontWeight:500,color:"#FF6900"}}>
+                    邀请好友，双方各得 30 天免费会员
+                  </span>
+                </div>
+
+                {/* Footer */}
+                <div className="flex flex-col text-center" style={{gap:6}}>
+                  <p style={{fontSize:11,color:"#BDBDBD",margin:0}}>· 首月 ¥1 体验，次月起 ¥18/月，可随时取消</p>
+                  <p style={{fontSize:11,color:"#BDBDBD",margin:0}}>· 开通即同意《小米会员服务协议》及《自动续费协议》</p>
+                  <p style={{fontSize:11,color:"#BDBDBD",margin:0}}>客服热线：400-100-5678 | © 2024 小米科技</p>
+                </div>
+
+              </div>
+            </div>
+
+            {dialog && <OrderDialog plan={plan} onClose={() => setDialog(false)} />}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
